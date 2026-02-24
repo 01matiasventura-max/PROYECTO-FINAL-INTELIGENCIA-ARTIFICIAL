@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pathfinding Visualizer (BFS/DFS/A*)</title>
+</head>
+
+<body>
+  <div id="app">
+    <!-- Panel -->
+    <aside class="panel">
+      <h1>Pathfinding</h1>
+
+      <label class="label">Algoritmo</label>
+      <select id="algoSelect" class="control">
+        <option value="bfs">BFS</option>
+        <option value="dfs">DFS</option>
+        <option value="astar">A*</option>
+      </select>
+
+      <label class="label">Radio (metros)</label>
+      <input id="radiusInput" class="control" type="number" value="1200" min="200" step="100" />
+
+      <div class="row">
+        <button id="btnSetStart" class="btn">Poner START</button>
+        <button id="btnSetEnd" class="btn">Poner END</button>
+      </div>
+
+      <div class="row">
+        <button id="btnLoadGraph" class="btn primary">Cargar grafo</button>
+        <button id="btnRun" class="btn success">Run</button>
+        <button id="btnClear" class="btn">Limpiar</button>
+      </div>
+      <label class="label">Progreso</label>
+      <progress id="progressBar" value="0" max="100" style="width:100%; height:14px;"></progress>
+      <input id="progressSlider" type="range" min="0" max="100" value="0" style="width:100%; margin-top:6px;" />
+      <div id="progressText" style="font-size:12px; opacity:.85; margin-top:6px;">0%</div>
+
+
+
+      <p class="hint">
+        1) Click “Poner START”, luego clic en el mapa.<br />
+        2) Click “Poner END”, luego clic en el mapa.<br />
+        3) “Cargar grafo” para traer calles desde el backend.
+      </p>
+
+      <pre id="status" class="status">Listo.</pre>
+    </aside>
+
+    <!-- Mapa -->
+    <main class="mapWrap">
+      <div id="map"></div>
+    </main>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
