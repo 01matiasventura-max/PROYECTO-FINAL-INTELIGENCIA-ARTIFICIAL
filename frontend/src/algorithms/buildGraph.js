@@ -27,15 +27,18 @@ export function buildAdjacency(graphData) {
 
 
     /**
-     * 🔹 adj (lista de adyacencia)
-     * Representa el grafo como:
-     * id → lista de vecinos [{to, weight}]
+     * 🔹 adjDirected (lista de adyacencia dirigido)
+     * id → lista de vecinos [{to, weight}] respetando sentido
+     * 🔹 adjUndirected (para búsquedas no dirigidas)
+     * incluye cada arista en ambos sentidos; no se usa para el camino final
      */
-    const adj = new Map();
+    const adjDirected = new Map();
+    const adjUndirected = new Map();
 
-    // Inicializa cada nodo con una lista vacía
+    // Inicializa cada nodo con listas vacías en ambas estructuras
     for (const n of graphData.nodes) {
-        adj.set(n.id, []);
+        adjDirected.set(n.id, []);
+        adjUndirected.set(n.id, []);
     }
 
 
@@ -49,21 +52,20 @@ export function buildAdjacency(graphData) {
      */
     for (const e of graphData.edges) {
 
-        // Si el nodo origen no existe en adj, lo crea
-        if (!adj.has(e.from)) {
-            adj.set(e.from, []);
-        }
+        // aseguramos entrada en directed (ya creado pero por seguridad)
+        if (!adjDirected.has(e.from)) adjDirected.set(e.from, []);
+        adjDirected.get(e.from).push({ to: e.to, weight: e.weight });
 
-        // Agrega la conexión: from → to
-        adj.get(e.from).push({
-            to: e.to,
-            weight: e.weight
-        });
+        // para la versión no dirigida agregamos ambas direcciones
+        if (!adjUndirected.has(e.from)) adjUndirected.set(e.from, []);
+        if (!adjUndirected.has(e.to)) adjUndirected.set(e.to, []);
+        adjUndirected.get(e.from).push({ to: e.to, weight: e.weight });
+        adjUndirected.get(e.to).push({ to: e.from, weight: e.weight });
     }
 
 
     /**
      * 🔹 Retorna las estructuras del grafo
      */
-    return { nodesMap, adj };
+    return { nodesMap, adjDirected, adjUndirected };
 }

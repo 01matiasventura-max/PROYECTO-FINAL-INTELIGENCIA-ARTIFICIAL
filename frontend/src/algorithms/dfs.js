@@ -25,6 +25,10 @@ export function dfs(adj, startId, goalId) {
     // 🔹 Orden de visita
     const visitedOrder = [];
 
+    // 👇 trazas
+    const traceSteps = [];
+    let step = 0;
+
     // Mientras haya nodos en la pila
     while (stack.length > 0) {
 
@@ -39,6 +43,15 @@ export function dfs(adj, startId, goalId) {
 
         // Guardamos el orden
         visitedOrder.push(cur);
+
+        // registrar paso
+        step++;
+        traceSteps.push({
+            step,
+            currentId: cur,
+            frontierSize: stack.length,
+            discoveredNeighbors: []
+        });
 
         // ✅ Si llegamos al objetivo, terminamos
         if (cur === goalId) break;
@@ -61,6 +74,9 @@ export function dfs(adj, startId, goalId) {
 
                 // Agregamos a la pila (profundiza)
                 stack.push(to);
+
+                // anotar vecino descubierto
+                traceSteps[traceSteps.length - 1].discoveredNeighbors.push(to);
             }
         }
     }
@@ -68,7 +84,7 @@ export function dfs(adj, startId, goalId) {
     // Reconstruimos el camino
     const path = reconstructPath(parent, startId, goalId);
 
-    return { visitedOrder, path, parent };
+    return { visitedOrder, path, parent, traceSteps };
 }
 
 

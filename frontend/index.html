@@ -15,12 +15,11 @@
 
       <label class="label">Algoritmo</label>
       <select id="algoSelect" class="control">
-        <option value="bfs">BFS</option>
-        <option value="dfs">DFS</option>
-        <option value="astar">A*</option>
+        <option value="bfs">BFS — Amplitud</option>
+        <option value="dfs">DFS — Profundidad</option>
+        <option value="astar">A* — Heurístico</option>
       </select>
 
-      <label class="label">Radio (metros)</label>
       <input id="radiusInput" class="control" type="number" value="1200" min="200" step="100" />
 
       <div class="row">
@@ -30,29 +29,81 @@
 
       <div class="row">
         <button id="btnLoadGraph" class="btn primary">Cargar grafo</button>
-        <button id="btnRun" class="btn success">Run</button>
+        <button id="btnRun" class="btn success">&#9654; Run</button>
         <button id="btnClear" class="btn">Limpiar</button>
       </div>
       <label class="label">Progreso</label>
-      <progress id="progressBar" value="0" max="100" style="width:100%; height:14px;"></progress>
+      <progress id="progressBar" value="0" max="100" style="width:100%; height:12px;"></progress>
       <input id="progressSlider" type="range" min="0" max="100" value="0" style="width:100%; margin-top:6px;" />
-      <div id="progressText" style="font-size:12px; opacity:.85; margin-top:6px;">0%</div>
+      <div id="progressText" style="font-size:12px; opacity:.75; margin-top:4px;">0%</div>
 
-
+      <div class="row step-btns">
+        <button id="btnPrev" class="btn" title="Paso anterior">&laquo; Anterior</button>
+        <button id="btnNext" class="btn" title="Paso siguiente">Pr&oacute;ximo &raquo;</button>
+      </div>
 
       <p class="hint">
-        1) Click “Poner START”, luego clic en el mapa.<br />
-        2) Click “Poner END”, luego clic en el mapa.<br />
-        3) “Cargar grafo” para traer calles desde el backend.
+        1) Elige algoritmo y red.<br />
+        2) "Poner START" → clic en el mapa.<br />
+        3) "Poner END" → clic en el mapa.<br />
+        4) "Cargar grafo" y luego "Run".
       </p>
+
+      <!-- Sección de fórmula del algoritmo -->
+      <div class="algo-formula" id="algoFormula"></div>
 
       <pre id="status" class="status">Listo.</pre>
     </aside>
 
-    <!-- Mapa -->
+    <!-- Mapa central -->
     <main class="mapWrap">
       <div id="map"></div>
     </main>
+
+    <!-- Panel derecho: nodos visitados -->
+    <aside class="nodes-panel" id="nodesPanel">
+
+      <div class="nodes-panel__header">
+        <div class="nodes-panel__title-row">
+          <span class="nodes-panel__title">Nodos visitados</span>
+          <span class="nodes-panel__badge" id="nodesBadge">0</span>
+        </div>
+      </div>
+
+      <div class="nodes-panel__summary" id="nodesSummary" style="display:none;">
+        <div class="summary-row">
+          <span class="summary-label">Algoritmo</span>
+          <span id="sumAlgo" class="summary-value algo-tag">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Explorados</span>
+          <span id="sumVisited" class="summary-value">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Nodos ruta</span>
+          <span id="sumPath" class="summary-value">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-label">Distancia</span>
+          <span id="sumDist" class="summary-value highlight">—</span>
+        </div>
+      </div>
+
+      <div class="nodes-panel__tabs">
+        <button class="tab-btn active" id="tabVisited" data-tab="visited">Explorados</button>
+        <button class="tab-btn" id="tabPath" data-tab="path">Ruta final</button>
+      </div>
+
+      <div class="nodes-search-wrap">
+        <input id="nodesSearch" class="nodes-search" type="text" placeholder="Buscar nodo ID..." />
+      </div>
+
+      <ul class="nodes-list" id="nodesList">
+        <li class="nodes-empty">Ejecuta un algoritmo para ver los nodos aquí.</li>
+      </ul>
+
+    </aside>
+
   </div>
 
   <script type="module" src="/src/main.js"></script>

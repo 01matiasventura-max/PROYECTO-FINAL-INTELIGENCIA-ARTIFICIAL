@@ -1,151 +1,183 @@
-// Importa la heurística: distancia entre dos puntos (lat/lon) en metros
+// Heurística: distancia real entre dos puntos geográficos
 import { haversineMeters } from "./haversine.js";
+// Cola de prioridad para siempre expandir el nodo con menor f en O(log n)
+import { MinHeap } from "./minheap.js";
 
 /**
  * ✅ A* (A-star)
+ *
+ * Encuentra la ruta de menor costo usando la fórmula:
+ *   f(n) = g(n) + h(n)
+ *   g(n) = costo real acumulado desde START hasta n  (metros reales recorridos)
+ *   h(n) = heurística admisible: distancia Haversine desde n hasta GOAL
+ *   f(n) = estimación del costo total pasando por n
+ *
+ * Al usar h(n) ≤ costo_real, A* garantiza encontrar la ruta óptima.
+ *
  * Parámetros:
- * - nodesMap: Map(id -> {id, lat, lon}) para obtener coordenadas rápido
- * - adj: Map(id -> [{to, weight}]) lista de adyacencia con pesos (distancias/costo)
- * - startId: id del nodo inicio
- * - goalId: id del nodo destino
- * 
+ *   nodesMap  → Map(id → {id, lat, lon})
+ *   adj       → Map(id → [{to, weight}])  (grafo no-dirigido para mayor cobertura)
+ *   startId   → nodo de inicio
+ *   goalId    → nodo destino
+ *
  * Retorna:
- * - visitedOrder: orden de nodos explorados (para dibujar celeste)
- * - path: ruta final (para dibujar azul)
- * - parent: mapa de padres (cameFrom) para reconstruir camino
+ *   visitedOrder → orden de expansión (para animar la exploración)
+ *   path         → ruta óptima start → goal
+ *   parent       → mapa de padres (para reconstrucción)
+ *   traceSteps   → pasos detallados para el panel de trazas
  */
 export function astar(nodesMap, adj, startId, goalId) {
 
-    // 🔹 open: conjunto de nodos "abiertos" (pendientes por explorar)
-    // Se inicia con el nodo de partida.
-    const open = new Set([startId]);
+    // ─── Estructuras de datos ────────────────────────────────────────────────
 
-    // 🔹 cameFrom: para reconstruir el camino al final
-    // cameFrom.set(hijo, padre)
+    // Mapa de padres: cameFrom[hijo] = padre (para reconstruir la ruta)
     const cameFrom = new Map();
 
-    // 🔹 gScore: costo real acumulado desde START hasta cada nodo
-    // g(n) = costo de la ruta más barata encontrada hasta n
+    // g(n): costo real acumulado desde START hasta n
     const gScore = new Map();
 
-    // 🔹 fScore: costo estimado total
-    // f(n) = g(n) + h(n)
-    const fScore = new Map();
+    // h(n): heurística precalculada para cada nodo visitado
+    const hScore = new Map();
 
-    // Al inicio, el costo real para start es 0
-    gScore.set(startId, 0);
+    // Nodos ya expandidos definitivamente (no se vuelven a procesar)
+    const closed = new Set();
 
-    // Obtener coordenadas de inicio y meta
-    const startNode = nodesMap.get(startId);
-    const goalNode = nodesMap.get(goalId);
-
-    // Heurística inicial: distancia aproximada desde start a goal (h(start))
-    // Si faltan nodos, se pone 0 (para no romper)
-    fScore.set(
-        startId,
-        startNode && goalNode ? haversineMeters(startNode, goalNode) : 0
-    );
-
-    // 🔹 visitedOrder: para guardar el orden de expansión (visitados)
+    // Orden de expansión para la animación
     const visitedOrder = [];
 
-    // Mientras existan nodos por explorar...
-    while (open.size > 0) {
+    // Trazas paso a paso para el panel de proceso
+    const traceSteps = [];
+    let step = 0;
 
-        // 🔹 Elegimos el nodo con menor fScore dentro de open
-        let current = null;
-        let bestF = Infinity;
+    // ─── Inicialización ──────────────────────────────────────────────────────
 
-        // Recorre todos los nodos en open y encuentra el de menor f(n)
-        for (const id of open) {
-            const f = fScore.get(id) ?? Infinity;
-            if (f < bestF) {
-                bestF = f;
-                current = id;
-            }
-        }
+    const startNode = nodesMap.get(startId);
+    const goalNode  = nodesMap.get(goalId);
 
-        // Guardamos el nodo que vamos a expandir (para dibujar exploración)
+    // g(start) = 0 (no hemos recorrido nada aún)
+    gScore.set(startId, 0);
+
+    // h(start) = distancia en línea recta hasta el goal
+    const hStart = (startNode && goalNode) ? haversineMeters(startNode, goalNode) : 0;
+    hScore.set(startId, hStart);
+
+    // Min-heap: siempre extrae el nodo con menor f = g + h en O(log n)
+    // Sin heap, habría que recorrer todo el open set en cada paso → O(n²) total
+    const heap = new MinHeap();
+    heap.push({ id: startId, f: hStart });
+
+    // ─── Bucle principal ─────────────────────────────────────────────────────
+
+    while (heap.size > 0) {
+
+        // Extraer el nodo con menor f (más prometedor)
+        const { id: current } = heap.pop();
+
+        // Lazy deletion: si ya fue cerrado es una entrada obsoleta → ignorar
+        // Esto ocurre porque no actualizamos entradas en el heap, sino que
+        // insertamos una nueva (más barata) y luego descartamos la vieja.
+        if (closed.has(current)) continue;
+
+        const gCur = gScore.get(current) ?? 0;
+        const hCur = hScore.get(current) ?? 0;
+
+        // Registrar para trazas (solo top-5 del heap para no colapsar el panel)
+        step++;
+        traceSteps.push({
+            step,
+            currentId: current,
+            gCurrent: gCur,
+            hCurrent: hCur,
+            fCurrent: gCur + hCur,
+            // Vista rápida del heap (sin copia completa → O(1))
+            openSnapshot: heap._data.slice(0, 5).map((x) => ({
+                id: x.id,
+                f: x.f,
+                g: gScore.get(x.id) ?? Infinity,
+                h: hScore.get(x.id) ?? 0,
+            })),
+            closedSize: closed.size,
+            neighbors: [],
+        });
+
         visitedOrder.push(current);
 
-        // ✅ Si llegamos a la meta, reconstruimos el camino y terminamos
+        // ✅ Meta alcanzada → reconstruir y devolver ruta
         if (current === goalId) {
             const path = reconstructPath(cameFrom, startId, goalId);
-            return { visitedOrder, path, parent: cameFrom };
+            return { visitedOrder, path, parent: cameFrom, traceSteps };
         }
 
-        // Quitamos el nodo actual de open porque ya lo expandimos
-        open.delete(current);
+        // Marcar como cerrado (ya expandido con el mejor g posible)
+        closed.add(current);
 
-        // Tomamos sus vecinos desde la lista de adyacencia
+        // ─── Explorar vecinos ───────────────────────────────────────────────
+
         const neighbors = adj.get(current) || [];
 
-        // Recorremos cada vecino (to) y su costo (weight)
         for (const { to, weight } of neighbors) {
+            // Si ya está cerrado, su ruta óptima ya fue encontrada → saltar
+            if (closed.has(to)) continue;
 
-            // 🔹 tentativeG: costo real si llegamos a "to" pasando por "current"
-            // g(to) = g(current) + cost(current→to)
-            const tentativeG = (gScore.get(current) ?? Infinity) + (weight ?? 1);
+            // Costo real tentativo para llegar a 'to' pasando por 'current'
+            // g(to) = g(current) + distancia_real(current → to)
+            const tentativeG = gCur + (weight ?? 1);
 
-            // Si esta nueva ruta es mejor (más barata) que la que teníamos registrada:
+            const toNode = nodesMap.get(to);
+            const h = (toNode && goalNode) ? haversineMeters(toNode, goalNode) : 0;
+            const f = tentativeG + h;
+
+            // Registrar vecino en la traza actual
+            traceSteps[traceSteps.length - 1].neighbors.push({
+                id: to,
+                tentativeG,
+                h,
+                f,
+                action: tentativeG < (gScore.get(to) ?? Infinity) ? "update" : "skip",
+            });
+
+            // Solo procesamos si encontramos un camino más barato hacia 'to'
             if (tentativeG < (gScore.get(to) ?? Infinity)) {
-
-                // Actualizamos padre para reconstruir ruta
                 cameFrom.set(to, current);
-
-                // Guardamos mejor costo real para "to"
                 gScore.set(to, tentativeG);
-
-                // Calculamos heurística h(to) = distancia aproximada de "to" a la meta
-                const toNode = nodesMap.get(to);
-                const h = toNode && goalNode ? haversineMeters(toNode, goalNode) : 0;
-
-                // f(to) = g(to) + h(to)
-                fScore.set(to, tentativeG + h);
-
-                // Aseguramos que "to" esté en open para ser explorado luego
-                open.add(to);
+                hScore.set(to, h);
+                // Insertar en heap (la entrada vieja será descartada por lazy deletion)
+                heap.push({ id: to, f });
             }
         }
     }
 
-    // Si se termina el open y nunca llegamos al destino, no hay ruta
-    return { visitedOrder, path: [], parent: cameFrom };
+    // Open set vacío → no existe ruta entre start y goal
+    return { visitedOrder, path: [], parent: cameFrom, traceSteps };
 }
 
 /**
- * ✅ reconstructPath()
- * Reconstruye la ruta usando cameFrom (padres)
- * Empieza desde goal y retrocede hasta start.
+ * ✅ reconstructPath
+ * Recorre el mapa de padres de goal → start y da vuelta la lista.
  */
 function reconstructPath(cameFrom, startId, goalId) {
     const path = [goalId];
     let cur = goalId;
-
-    // Retrocedemos siguiendo padres: goal -> ... -> start
     while (cameFrom.has(cur)) {
         cur = cameFrom.get(cur);
         path.push(cur);
     }
-
-    // Invertimos para que quede start -> ... -> goal
     path.reverse();
-
-    // Validación: si no empieza en start, entonces no hubo ruta completa
     return path[0] === startId ? path : [];
 }
 
+/*
+──────────────────────────────────────────────────────────
+  Fórmula A*:   f(n) = g(n) + h(n)
 
+  g(n)  →  costo REAL  acumulado desde START hasta n
+  h(n)  →  heurística: estimación de n hasta GOAL
+           (aquí usamos distancia Haversine → nunca sobreestima)
+  f(n)  →  estimación del costo TOTAL pasando por n
 
-/*Fórmula que usa A* (la principal)
-
-A* se basa en esta fórmula:
-
-f(n) = g(n) + h(n)
-
-Donde:
-
-g(n) = costo real acumulado desde el inicio hasta el nodo n
-h(n) = heurística (estimación) desde n hasta la meta
-f(n) = estimación del costo total pasando por n
+  La clave de A* vs Dijkstra:
+  - Dijkstra expande por menor g  (costo real)
+  - A*       expande por menor f  (real + estimado)
+  → A* llega antes al goal porque "apunta" hacia él
+──────────────────────────────────────────────────────────
 */

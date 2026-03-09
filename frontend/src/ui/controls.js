@@ -8,7 +8,7 @@
  */
 export function bindControls() {
 
-    // 🔹 Select para elegir el algoritmo (BFS / DFS / ASTAR)
+    // 🔹 Select para elegir el algoritmo (BFS / DFS / ASTAR / DIJKSTRA)
     const algoSelect = document.getElementById("algoSelect");
 
     // 🔹 Input donde pones el radio (por ejemplo para "snap" o búsqueda de nodo cercano)
@@ -23,6 +23,9 @@ export function bindControls() {
 
     // 🔹 Zona donde muestras mensajes al usuario
     const status = document.getElementById("status");
+
+    // 🔹 Panel que muestra trazas del proceso
+    const processOutput = document.getElementById("processOutput");
 
     // 🔹 Slider de progreso (sirve para "scrub" o controlar visualización/animación)
     const progressSlider = document.getElementById("progressSlider");
@@ -81,6 +84,27 @@ export function bindControls() {
         if (progressBar) progressBar.value = 0;
         if (progressSlider) progressSlider.value = 0;
         if (progressText) progressText.textContent = "0%";
+    }
+
+    // ---------------------------------------------------
+    // Process panel helpers
+    // ---------------------------------------------------
+    function setProcess(text) {
+        if (processOutput) processOutput.value = text;
+    }
+
+    function appendProcess(line) {
+        if (!processOutput) return;
+        processOutput.value += line + "\n";
+        processOutput.scrollTop = processOutput.scrollHeight;
+    }
+
+    function clearProcess() {
+        if (processOutput) processOutput.value = "";
+    }
+
+    function getAnimate() {
+        return true; // animación siempre activa
     }
 
     /**
@@ -201,6 +225,24 @@ export function bindControls() {
         btnClear?.addEventListener("click", fn);
     }
 
+    /**
+     * onAlgoChange(fn)
+     * Cuando el usuario cambia el algoritmo en el select, ejecuta fn()
+     */
+    function onAlgoChange(fn) {
+        algoSelect?.addEventListener("change", fn);
+    }
+
+    /**
+     * onPrev(fn) / onNext(fn)
+     * Botones de paso anterior y siguiente
+     */
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+
+    function onPrev(fn) { btnPrev?.addEventListener("click", fn); }
+    function onNext(fn) { btnNext?.addEventListener("click", fn); }
+
     // =========================================================
     //  RETURN: API pública del módulo
     // Esto se usa desde main.js/controller.js
@@ -214,6 +256,9 @@ export function bindControls() {
         onLoadGraph,
         onRun,
         onClear,
+        onAlgoChange,
+        onPrev,
+        onNext,
 
         // mensajes al usuario
         setStatus,
@@ -226,5 +271,11 @@ export function bindControls() {
         setProgress,
         resetProgress,
         onScrub,
+
+        // proceso trace
+        setProcess,
+        appendProcess,
+        clearProcess,
+        getAnimate,
     };
 }

@@ -25,6 +25,10 @@ export function bfs(adj, startId, goalId) {
     // 🔹 Orden de exploración
     const visitedOrder = [];
 
+    // 🔹 Para trazas (opcional)
+    const traceSteps = [];
+    let step = 0;
+
     // Mientras haya nodos en la cola
     while (queue.length > 0) {
 
@@ -33,6 +37,15 @@ export function bfs(adj, startId, goalId) {
 
         // Lo agregamos al orden de visita
         visitedOrder.push(cur);
+
+        // registrar paso
+        step++;
+        traceSteps.push({
+            step,
+            currentId: cur,
+            frontierSize: queue.length,
+            discoveredNeighbors: []
+        });
 
         // ✅ Si encontramos el objetivo, terminamos
         if (cur === goalId) break;
@@ -54,6 +67,9 @@ export function bfs(adj, startId, goalId) {
 
                 // Lo agregamos a la cola
                 queue.push(to);
+
+                // anotar vecino descubierto en este paso
+                traceSteps[traceSteps.length - 1].discoveredNeighbors.push(to);
             }
         }
     }
@@ -61,7 +77,7 @@ export function bfs(adj, startId, goalId) {
     // Reconstruimos el camino desde goal hasta start
     const path = reconstructPath(parent, startId, goalId);
 
-    return { visitedOrder, path, parent };
+    return { visitedOrder, path, parent, traceSteps };
 }
 
 
